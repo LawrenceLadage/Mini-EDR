@@ -57,7 +57,6 @@ npm install
 
 ### 3. Run
 
-**Option A — Full Electron app:**
 ```bash
 npm start
 ```
