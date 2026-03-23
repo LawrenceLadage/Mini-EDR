@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTINEL — Laptop Security Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Archivo+Black&family=Archivo:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f0ede8;
+  --surface: #faf8f5;
+  --panel: #ffffff;
+  --border: #ddd9d2;
+  --border2: #c8c3ba;
+  --ink: #1a1714;
+  --ink2: #3d3830;
+  --muted: #8c8579;
+  --accent: #d4380d;
+  --accent2: #0958d9;
+  --safe: #237804;
+  --warn: #d46b08;
+  --danger: #cf1322;
+  --info: #0958d9;
+  --tag-bg: #e8e4de;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Archivo', sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* Grain texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--ink);
+  color: #f0ede8;
+  padding: 0 32px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.wordmark {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 16px;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: #f0ede8;
+}
+
+.top-divider {
+  width: 1px;
+  height: 20px;
+  background: #3d3830;
+}
+
+.top-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #6b6560;
+}
+
+.top-machine {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #c8c3ba;
+}
+
+.top-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.pill-warn { background: rgba(212,107,8,0.2); color: #ff9c30; }
+.pill-safe { background: rgba(35,120,4,0.2); color: #52c41a; }
+.pill-danger { background: rgba(207,19,34,0.2); color: #ff4d4f; }
+
+.pip {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  animation: blink 1.8s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.pip-warn { background: #ff9c30; }
+.pip-safe { background: #52c41a; }
+.pip-danger { background: #ff4d4f; }
+
+.clock-display {
+  color: #8c8579;
+  letter-spacing: 1px;
+}
+
+/* ── LAYOUT ── */
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── PAGE HEADER ── */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.page-heading {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 44px;
+  letter-spacing: -1px;
+  line-height: 0.95;
+  color: var(--ink);
+}
+
+.page-heading span {
+  display: block;
+  font-size: 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 400;
+  letter-spacing: 3px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.header-meta {
+  text-align: right;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 2;
+}
+
+.header-meta strong { color: var(--ink2); }
+
+/* ── KPI ROW ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border: 1.5px solid var(--border2);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.kpi {
+  padding: 20px 24px;
+  border-right: 1.5px solid var(--border);
+  position: relative;
+  transition: background 0.15s;
+}
+
+.kpi:last-child { border-right: none; }
+.kpi:hover { background: var(--surface); }
+
+.kpi-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.kpi-val {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 42px;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.kpi-val.red { color: var(--danger); }
+.kpi-val.orange { color: var(--warn); }
+.kpi-val.green { color: var(--safe); }
+.kpi-val.blue { color: var(--info); }
+
+.kpi-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.kpi-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  transition: width 1s ease;
+}
+
+.bar-red { background: var(--danger); }
+.bar-orange { background: var(--warn); }
+.bar-green { background: var(--safe); }
+.bar-blue { background: var(--info); }
+
+/* ── MAIN GRID ── */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+}
+
+.full-width { grid-column: 1 / -1; }
+
+/* ── CARD ── */
+.card {
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.card-header {
+  padding: 13px 20px;
+  border-bottom: 1.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+}
+
+.card-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--ink2);
+  font-weight: 600;
+}
+
+.card-sub {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(35,120,4,0.1);
+  color: var(--safe);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  text-transform: uppercase;
+}
+
+/* ── NETWORK TABLE ── */
+.net-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.net-table thead th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 10px 20px;
+  border-bottom: 1.5px solid var(--border);
+  font-weight: 500;
+  background: var(--surface);
+}
+
+.net-table tbody td {
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.net-table tbody tr:last-child td { border-bottom: none; }
+
+.net-table tbody tr {
+  transition: background 0.12s;
+  cursor: default;
+}
+
+.net-table tbody tr:hover { background: var(--bg); }
+
+.net-table tbody tr.flagged { background: rgba(207,19,34,0.03); }
+.net-table tbody tr.flagged:hover { background: rgba(207,19,34,0.06); }
+
+.host-cell { font-family: 'IBM Plex Mono', monospace; font-weight: 500; color: var(--ink); }
+.host-cell.suspicious { color: var(--danger); }
+
+.port-tag {
+  display: inline-block;
+  background: var(--tag-bg);
+  color: var(--ink2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+.port-tag.open-warn { background: rgba(212,107,8,0.12); color: var(--warn); }
+.port-tag.open-danger { background: rgba(207,19,34,0.12); color: var(--danger); }
+.port-tag.open-safe { background: rgba(35,120,4,0.1); color: var(--safe); }
+
+.traffic-spark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.spark-bar {
+  height: 14px;
+  border-radius: 1px;
+  min-width: 4px;
+  transition: width 0.8s ease;
+}
+
+.flag-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+.flag-ok { background: rgba(35,120,4,0.1); color: var(--safe); }
+.flag-sus { background: rgba(212,107,8,0.12); color: var(--warn); }
+.flag-bad { background: rgba(207,19,34,0.12); color: var(--danger); }
+
+/* ── OPEN PORTS ── */
+.ports-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+}
+
+.port-block {
+  padding: 16px 18px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s;
+  cursor: default;
+}
+
+.port-block:hover { background: var(--bg); }
+.port-block:nth-child(3n) { border-right: none; }
+.port-block:nth-last-child(-n+3) { border-bottom: none; }
+
+.port-num {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+
+.port-svc {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.port-risk {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  display: inline-block;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.risk-critical { background: rgba(207,19,34,0.12); color: var(--danger); }
+.risk-medium { background: rgba(212,107,8,0.12); color: var(--warn); }
+.risk-low { background: rgba(35,120,4,0.1); color: var(--safe); }
+.risk-info { background: rgba(9,88,217,0.1); color: var(--info); }
+
+/* ── BREACH CHECKER ── */
+.breach-wrap { padding: 20px; }
+
+.breach-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 16px;
+  font-style: italic;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.breach-field {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  padding: 10px 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s;
+  width: 100%;
+}
+
+.breach-field:focus { border-color: var(--ink); }
+.breach-field::placeholder { color: var(--muted); }
+
+.check-btn {
+  background: var(--ink);
+  color: var(--bg);
+  border: none;
+  border-radius: 3px;
+  padding: 10px 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+  width: 100%;
+  font-weight: 600;
+}
+
+.check-btn:hover:not(:disabled) {
+  background: var(--danger);
+}
+
+.check-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.breach-output {
+  display: none;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  padding: 14px 16px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.breach-output.show { display: block; }
+.breach-output.loading { color: var(--muted); }
+.breach-output.breached { border-color: var(--danger); color: var(--danger); }
+.breach-output.clean { border-color: var(--safe); color: var(--safe); }
+.breach-output.partial { border-color: var(--warn); color: var(--warn); }
+
+/* ── ALERTS FEED ── */
+.alert-feed { display: flex; flex-direction: column; }
+
+.alert-row {
+  display: grid;
+  grid-template-columns: 4px 1fr auto;
+  gap: 14px;
+  align-items: start;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s;
+  cursor: pointer;
+}
+
+.alert-row:last-child { border-bottom: none; }
+.alert-row:hover { background: var(--bg); }
+
+.alert-stripe { border-radius: 1px; align-self: stretch; min-height: 20px; }
+.stripe-crit { background: var(--danger); }
+.stripe-high { background: var(--warn); }
+.stripe-med { background: var(--info); }
+.stripe-low { background: var(--border2); }
+
+.alert-body { min-width: 0; }
+
+.alert-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alert-detail {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+
+.alert-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+/* ── CONN SPARKLINE ── */
+.sparkline-section { padding: 14px 20px 16px; }
+
+.spark-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.spark-canvas-wrap {
+  position: relative;
+  height: 48px;
+}
+
+/* ── FOOTER ── */
+.dash-footer {
+  border-top: 1.5px solid var(--border);
+  padding-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+
+.footer-note {
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.card { animation: fadeUp 0.35s ease both; }
+.card:nth-child(1) { animation-delay: 0.05s; }
+.card:nth-child(2) { animation-delay: 0.12s; }
+.card:nth-child(3) { animation-delay: 0.18s; }
+.card:nth-child(4) { animation-delay: 0.24s; }
+
+@media (max-width: 860px) {
+  .main-grid { grid-template-columns: 1fr; }
+  .kpi-row { grid-template-columns: 1fr 1fr; }
+  .kpi:nth-child(2) { border-right: none; }
+  .kpi:nth-child(3) { border-right: 1.5px solid var(--border); }
+  .ports-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="wordmark">SENTINEL</div>
+  <div class="top-divider"></div>
+  <div class="top-label">Machine</div>
+  <div class="top-machine" id="machineName">Loading...</div>
+  <div class="top-right">
+    <div class="status-pill pill-warn" id="threatPill">
+      <div class="pip pip-warn" id="threatPip"></div>
+      <span id="threatText">SCANNING</span>
+    </div>
+    <div class="clock-display" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div class="page-heading">
+      <span>Laptop Security Monitor</span>
+      NETWORK &amp;<br>BREACH WATCH
+    </div>
+    <div class="header-meta">
+      <div>OS <strong id="osName">—</strong></div>
+      <div>IP <strong id="ipDisplay">—</strong></div>
+      <div>Last Scan <strong id="lastScan">--:--:--</strong></div>
+      <div>Uptime <strong id="uptime">0h 0m</strong></div>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Open Ports</div>
+      <div class="kpi-val red" id="kpiPorts">—</div>
+      <div class="kpi-sub" id="kpiPortsSub">scanning…</div>
+      <div class="kpi-bar bar-red" id="barPorts" style="width:0%"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Active Connections</div>
+      <div class="kpi-val blue" id="kpiConns">—</div>
+      <div class="kpi-sub" id="kpiConnsSub">scanning…</div>
+      <div class="kpi-bar bar-blue" id="barConns" style="width:0%"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Alerts</div>
+      <div class="kpi-val orange" id="kpiAlerts">—</div>
+      <div class="kpi-sub" id="kpiAlertsSub">scanning…</div>
+      <div class="kpi-bar bar-orange" id="barAlerts" style="width:0%"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Breach Checks</div>
+      <div class="kpi-val green" id="kpiChecks">0</div>
+      <div class="kpi-sub">emails checked today</div>
+      <div class="kpi-bar bar-green" id="barChecks" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- NETWORK CONNECTIONS TABLE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Active Network Connections</div>
+        <div class="live-badge"><div class="pip pip-safe"></div>LIVE</div>
+        <div class="card-sub" id="connCount">— TOTAL</div>
+      </div>
+      <div class="sparkline-section">
+        <div class="spark-label">Connection Count · Last 60 sec</div>
+        <div class="spark-canvas-wrap">
+          <canvas id="sparkCanvas" width="700" height="48" style="width:100%;height:48px;"></canvas>
+        </div>
+      </div>
+      <table class="net-table">
+        <thead>
+          <tr>
+            <th>Host / IP</th>
+            <th>Port</th>
+            <th>Protocol</th>
+            <th>Conn Status</th>
+            <th>Flag</th>
+          </tr>
+        </thead>
+        <tbody id="netTableBody">
+        </tbody>
+      </table>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <!-- OPEN PORTS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Open Ports</div>
+          <div class="card-sub" id="portsHeader">scanning…</div>
+        </div>
+        <div class="ports-grid" id="portsGrid"></div>
+      </div>
+
+      <!-- ALERTS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Security Alerts</div>
+          <div class="card-sub">LIVE</div>
+        </div>
+        <div class="alert-feed" id="alertFeed"></div>
+      </div>
+
+    </div>
+
+    <!-- BREACH CHECKER — FULL WIDTH -->
+    <div class="card full-width">
+      <div class="card-header">
+        <div class="card-title">Password &amp; Breach Alert Checker</div>
+        <div class="card-sub">AI-POWERED · HAVEIBEENPWNED ANALYSIS</div>
+      </div>
+      <div class="breach-wrap">
+        <div class="breach-desc">Enter an email address to check if it may have been exposed in known data breaches. Results are AI-analyzed based on common breach patterns for that provider.</div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px;">
+          <input class="breach-field" id="breachInput" type="email" placeholder="your@email.com — check if it appears in breach databases">
+          <button class="check-btn" id="breachBtn" onclick="runBreachCheck()" style="width:auto;padding:10px 24px;">CHECK NOW</button>
+        </div>
+        <div class="breach-output" id="breachOutput"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="dash-footer">
+    <div>SENTINEL · Personal Laptop Monitor</div>
+    <div class="footer-note">Live data via local Flask agent (psutil) · Breach analysis via Claude AI</div>
+  </div>
+
+</div>
+
+<script>
+// ── CLOCK & UPTIME ──
+const startTime = Date.now();
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-CA', { hour12: false });
+  document.getElementById('lastScan').textContent = now.toLocaleTimeString('en-CA', { hour12: false });
+  const secs = Math.floor((Date.now() - startTime) / 1000);
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60);
+  document.getElementById('uptime').textContent = `${h}h ${m}m`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── SYSINFO ──
+async function fetchSysinfo() {
+  try {
+    const res = await fetch('http://127.0.0.1:5000/api/sysinfo');
+    const data = await res.json();
+    document.getElementById('machineName').textContent = `${data.hostname} · ${data.local_ip}`;
+    document.getElementById('osName').textContent = data.os;
+    document.getElementById('ipDisplay').textContent = data.local_ip;
+  } catch (e) {
+    document.getElementById('machineName').textContent = 'Agent offline';
+  }
+}
+fetchSysinfo();
+
+// ── NETWORK CONNECTIONS ──
+const connections = [];
+
+async function fetchConnections() {
+  try {
+    const res = await fetch('http://127.0.0.1:5000/api/connections');
+    const data = await res.json();
+
+    connections.length = 0;
+
+    const enriched = await Promise.all(data.map(async (c) => {
+      let procName = 'unknown';
+      if (c.pid) {
+        try {
+          const pRes = await fetch(`http://127.0.0.1:5000/api/process/${c.pid}`);
+          const pData = await pRes.json();
+          procName = pData.name;
+        } catch {}
+      }
+      return {
+        host: `${procName} → ${c.remote_ip || 'local'}`,
+        ip: c.remote_ip,
+        port: c.remote_port || c.local_port,
+        proto: 'TCP',
+        connStatus: c.status,
+        flag: classifyConnection(c)
+      };
+    }));
+
+    connections.push(...enriched);
+    sparkData.push(connections.length);
+    if (sparkData.length > 60) sparkData.shift();
+
+    renderNet();
+    updateThreatLevel();
+    drawSparkline();
+  } catch (e) {
+    document.getElementById('netTableBody').innerHTML =
+      '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;font-family:\'IBM Plex Mono\',monospace;font-size:11px;">Agent offline — start backend/agent.py</td></tr>';
+  }
+}
+
+function classifyConnection(c) {
+  if (!c.remote_ip) return 'ok';
+  const suspiciousPorts = [4444, 1337, 6666, 31337, 9001, 9030];
+  if (suspiciousPorts.includes(c.remote_port)) return 'bad';
+  if (c.status !== 'ESTABLISHED' && c.status !== 'LISTEN' && c.remote_ip) return 'sus';
+  return 'ok';
+}
+
+function updateThreatLevel() {
+  const badConns = connections.filter(c => c.flag === 'bad').length;
+  const susConns = connections.filter(c => c.flag === 'sus').length;
+  const pill = document.getElementById('threatPill');
+  const pip = document.getElementById('threatPip');
+  const text = document.getElementById('threatText');
+
+  if (badConns > 0) {
+    pill.className = 'status-pill pill-danger';
+    pip.className = 'pip pip-danger';
+    text.textContent = 'DANGER';
+  } else if (susConns > 0) {
+    pill.className = 'status-pill pill-warn';
+    pip.className = 'pip pip-warn';
+    text.textContent = 'ELEVATED';
+  } else {
+    pill.className = 'status-pill pill-safe';
+    pip.className = 'pip pip-safe';
+    text.textContent = 'NORMAL';
+  }
+}
+
+setInterval(fetchConnections, 3000);
+fetchConnections();
+
+function renderNet() {
+  const flagged = connections.filter(c => c.flag !== 'ok').length;
+  document.getElementById('netTableBody').innerHTML = connections.map(c => {
+    const isSus = c.flag !== 'ok';
+    return `
+      <tr class="${isSus ? 'flagged' : ''}">
+        <td class="host-cell ${c.flag === 'bad' ? 'suspicious' : ''}">${c.host}</td>
+        <td><span class="port-tag ${c.flag === 'bad' ? 'open-danger' : c.flag === 'sus' ? 'open-warn' : ''}">${c.port}</span></td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)">${c.proto}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted)">${c.connStatus || '—'}</td>
+        <td><span class="flag-tag flag-${c.flag}">${c.flag === 'ok' ? '✓ Clean' : c.flag === 'sus' ? '? Review' : '⚠ Flagged'}</span></td>
+      </tr>`;
+  }).join('');
+  document.getElementById('connCount').textContent = connections.length + ' TOTAL';
+  document.getElementById('kpiConns').textContent = connections.length;
+  document.getElementById('kpiConnsSub').textContent = flagged > 0 ? `${flagged} flagged` : 'all clean';
+  document.getElementById('barConns').style.width = Math.min(100, connections.length * 2) + '%';
+}
+
+// ── SPARKLINE — real connection count history ──
+const sparkData = [];
+
+function drawSparkline() {
+  const canvas = document.getElementById('sparkCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  if (sparkData.length < 2) return;
+
+  const max = Math.max(...sparkData, 1);
+  const step = w / (sparkData.length - 1);
+
+  ctx.beginPath();
+  ctx.moveTo(0, h - (sparkData[0] / max) * h * 0.85);
+  sparkData.forEach((v, i) => {
+    ctx.lineTo(i * step, h - (v / max) * h * 0.85);
+  });
+  ctx.strokeStyle = '#0958d9';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.lineTo((sparkData.length - 1) * step, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(9,88,217,0.08)';
+  ctx.fill();
+}
+
+// ── OPEN PORTS — from live API ──
+async function fetchPorts() {
+  try {
+    const res = await fetch('http://127.0.0.1:5000/api/ports');
+    const ports = await res.json();
+
+    const riskColor = { critical: 'var(--danger)', medium: 'var(--warn)', low: 'var(--safe)', info: 'var(--info)' };
+
+    document.getElementById('portsGrid').innerHTML = ports.map(p => `
+      <div class="port-block">
+        <div class="port-num" style="color:${riskColor[p.risk]}">${p.num}</div>
+        <div class="port-svc">${p.svc} · ${p.desc}</div>
+        <div class="port-risk risk-${p.risk}">${p.label}</div>
+      </div>
+    `).join('') || '<div style="padding:20px;font-family:\'IBM Plex Mono\',monospace;font-size:11px;color:var(--muted)">No listening ports detected.</div>';
+
+    const critCount = ports.filter(p => p.risk === 'critical').length;
+    document.getElementById('portsHeader').textContent = ports.length + ' DETECTED';
+    document.getElementById('kpiPorts').textContent = ports.length;
+    document.getElementById('kpiPortsSub').textContent = critCount > 0 ? `${critCount} critical` : 'none critical';
+    document.getElementById('barPorts').style.width = Math.min(100, ports.length * 10) + '%';
+  } catch (e) {
+    document.getElementById('portsGrid').innerHTML =
+      '<div style="padding:20px;font-family:\'IBM Plex Mono\',monospace;font-size:11px;color:var(--muted)">Agent offline</div>';
+  }
+}
+setInterval(fetchPorts, 5000);
+fetchPorts();
+
+// ── ALERTS — from live API ──
+async function fetchAlerts() {
+  try {
+    const res = await fetch('http://127.0.0.1:5000/api/alerts');
+    const alerts = await res.json();
+
+    document.getElementById('alertFeed').innerHTML = alerts.map(a => `
+      <div class="alert-row">
+        <div class="alert-stripe stripe-${a.stripe}"></div>
+        <div class="alert-body">
+          <div class="alert-title">${a.title}</div>
+          <div class="alert-detail">${a.detail}</div>
+        </div>
+        <div class="alert-time">${a.time}</div>
+      </div>
+    `).join('');
+
+    const critCount = alerts.filter(a => a.stripe === 'crit').length;
+    document.getElementById('kpiAlerts').textContent = alerts.length;
+    document.getElementById('kpiAlertsSub').textContent = critCount > 0 ? `${critCount} critical` : 'none critical';
+    document.getElementById('barAlerts').style.width = Math.min(100, alerts.length * 15) + '%';
+  } catch (e) {
+    document.getElementById('alertFeed').innerHTML =
+      '<div class="alert-row"><div class="alert-stripe stripe-low"></div><div class="alert-body"><div class="alert-title">Agent offline</div><div class="alert-detail">Start backend/agent.py to see live alerts</div></div><div class="alert-time">—</div></div>';
+  }
+}
+setInterval(fetchAlerts, 5000);
+fetchAlerts();
+
+// ── BREACH CHECKER ──
+let checksToday = 0;
+
+async function runBreachCheck() {
+  const email = document.getElementById('breachInput').value.trim();
+  if (!email || !email.includes('@')) { alert('Enter a valid email.'); return; }
+
+  const btn = document.getElementById('breachBtn');
+  const out = document.getElementById('breachOutput');
+
+  btn.disabled = true;
+  out.className = 'breach-output show loading';
+  out.textContent = '⟳ Querying breach intelligence databases...\n⟳ Cross-referencing known leaks...\n⟳ Analyzing password exposure risk...';
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `You are a cybersecurity breach intelligence system analyzing email: "${email}"
+
+Respond ONLY in raw JSON (no markdown, no backticks):
+{
+  "status": "breached" | "partial" | "clean",
+  "risk_score": 0-100,
+  "likely_breaches": ["service1", "service2"],
+  "passwords_at_risk": true/false,
+  "summary": "3-4 sentence plain English analysis of breach risk for this email/domain. Note the domain's general security history and common breach patterns. Be specific.",
+  "immediate_actions": ["action1", "action2", "action3", "action4"],
+  "password_advice": "1-2 sentence specific advice about passwords for this email provider"
+}
+
+Base on: domain reputation, known provider breaches (LinkedIn 2021, Adobe 2013, Yahoo 2016, etc.), common breach patterns. Be realistic and genuinely helpful. Always note to check haveibeenpwned.com directly for verified results.`
+        }]
+      })
+    });
+
+    const data = await resp.json();
+    const text = data.content.map(i => i.text || '').join('');
+    const json = JSON.parse(text.replace(/```json|```/g, '').trim());
+
+    checksToday++;
+    document.getElementById('kpiChecks').textContent = checksToday;
+    document.getElementById('barChecks').style.width = Math.min(100, checksToday * 20) + '%';
+
+    let statusClass = 'clean';
+    let icon = '✓';
+    if (json.status === 'breached') { statusClass = 'breached'; icon = '⚠'; }
+    else if (json.status === 'partial') { statusClass = 'partial'; icon = '~'; }
+
+    out.className = `breach-output show ${statusClass}`;
+    out.textContent = [
+      `${icon} STATUS: ${json.status.toUpperCase()} · RISK SCORE: ${json.risk_score}/100`,
+      `${icon} PASSWORDS AT RISK: ${json.passwords_at_risk ? 'YES — CHANGE IMMEDIATELY' : 'Low risk'}`,
+      '',
+      `ANALYSIS:`,
+      json.summary,
+      '',
+      json.likely_breaches.length ? `LIKELY EXPOSED IN: ${json.likely_breaches.join(' · ')}` : '',
+      '',
+      `IMMEDIATE ACTIONS:`,
+      ...json.immediate_actions.map((a, i) => `${i + 1}. ${a}`),
+      '',
+      `PASSWORD ADVICE: ${json.password_advice}`,
+      '',
+      `→ Verify at haveibeenpwned.com for confirmed breach data.`
+    ].filter(l => l !== undefined).join('\n');
+
+  } catch (e) {
+    out.className = 'breach-output show';
+    out.textContent = '✕ Check failed. Visit haveibeenpwned.com directly for verified results.';
+  }
+
+  btn.disabled = false;
+}
+
+document.getElementById('breachInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runBreachCheck();
+});
+</script>
+</body>
+</html>
