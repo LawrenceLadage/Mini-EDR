@@ -1,6 +1,6 @@
-# SENTINEL — Desktop Security Monitor
+# Desktop Security Monitor
 
-A local Endpoint Detection & Response (EDR) tool for personal laptops. SENTINEL monitors live network connections, open ports, and provides AI-powered breach checking — all using real system data via `psutil`.
+A local Endpoint Detection & Response (EDR) tool for personal laptops. It monitors live network connections, open ports, and provides AI-powered breach checking — all using real system data via `psutil`.
 
 ---
 
